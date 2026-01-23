@@ -22,6 +22,7 @@ public:
 
 private:
 
+    void reset() noexcept;
     void parse_args(const argparse::ArgumentParser &args) noexcept;
     float heuristic(Spot *a, Spot *b) noexcept;
     void genMaze() noexcept;

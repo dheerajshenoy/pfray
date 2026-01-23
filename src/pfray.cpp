@@ -278,3 +278,62 @@ Pfray::handleKeybind() noexcept
 
     if (IsKeyPressed(KEY_R)) { reset(); }
 }
+
+void
+Pfray::reset() noexcept
+{
+    // 1. Delete old grid
+    for (auto &row : m_grid)
+        for (Spot *s : row)
+            delete s;
+    m_grid.clear();
+
+    // 2. Reset pathfinding state
+    m_openSet.clear();
+    m_closeSet.clear();
+    m_current        = nullptr;
+    m_solution_found = false;
+    m_no_solution    = false;
+
+    // 3. Rebuild grid
+    m_grid.resize(m_rows);
+    for (int i = 0; i < m_rows; i++)
+        m_grid[i].resize(m_cols);
+
+    genMaze();
+
+    // 4. Re-add neighbours
+    for (int i = 0; i < m_rows; i++)
+    {
+        for (int j = 0; j < m_cols; j++)
+        {
+            Spot *s = m_grid[i][j];
+
+            if (i < m_cols - 1) s->addNeighbour(m_grid.at(i + 1).at(j));
+            if (i > 0) s->addNeighbour(m_grid.at(i - 1).at(j));
+            if (j < m_rows - 1) s->addNeighbour(m_grid.at(i).at(j + 1));
+            if (j > 0) s->addNeighbour(m_grid.at(i).at(j - 1));
+
+            if (m_diagonals_allowed)
+            {
+                if (i > 0 && j > 0) s->addNeighbour(m_grid.at(i - 1).at(j - 1));
+                if (i > 0 && j < m_rows - 1)
+                    s->addNeighbour(m_grid.at(i - 1).at(j + 1));
+                if (i < m_cols - 1 && j < m_rows - 1)
+                    s->addNeighbour(m_grid.at(i + 1).at(j + 1));
+            }
+        }
+    }
+
+    // 5. Reset start and end
+    m_start = m_grid[m_start_vec.x][m_start_vec.y];
+    m_end   = m_grid[m_end_vec.x - 1][m_end_vec.y - 1];
+    m_start->setWall(false);
+    m_end->setWall(false);
+
+    m_width_scale  = m_width / static_cast<float>(m_cols);
+    m_height_scale = m_height / static_cast<float>(m_cols);
+
+    // 6. Add start to open set
+    m_openSet.push_back(m_start);
+}
